@@ -390,7 +390,6 @@
     window.addEventListener('blur', () => {
       if (pointerId !== null) cancelGesture();
     });
-    dom.restartBtn.addEventListener('click', restart);
     dom.resultRetry.addEventListener('click', restart);
     dom.resultNext.addEventListener('click', () => {
       if (nextAction) LG.app.morph(nextAction, dom.board);

@@ -24,7 +24,7 @@
   const IDS = [
     'menuView', 'gameView', 'editorView', 'campaign', 'sectionTabs', 'saveNote', 'modeNote',
     'brandBtn', 'helpBtn', 'themeBtn', 'continueBtn', 'randomBtn', 'soundBtn', 'editorBtn',
-    'resetProgressBtn', 'versionBtn', 'changesOverlay', 'changesVersions', 'changesClose', 'changesList', 'restartBtn', 'menuBtn',
+    'resetProgressBtn', 'versionBtn', 'changesOverlay', 'changesVersions', 'changesClose', 'changesList', 'menuBtn',
     'levelName', 'timer', 'board', 'hint', 'rulesLine',
     'helpOverlay', 'helpClose', 'randomOverlay', 'randomClose',
     'result', 'resultNext', 'resultRetry', 'resultMenu',

@@ -746,6 +746,7 @@ body.is-returning .hero-line * {
 }
 
 .timer {
+  padding-right: 12px;
   font-size: 22px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
