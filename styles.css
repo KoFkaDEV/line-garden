@@ -46,12 +46,14 @@
   --ink: #f0f4e6;
   --muted: #a9c6b9;
   --line: #2f5f54;
+  --scroll: #5f8a7d;
   --light: #ffd02e;
   --light-hover: #ffe07a;
   --on-light: #12352f;
   --error: #ffab9c;
   --danger: #d11f3a;
   --overlay: rgba(5, 20, 17, .74);
+  --dimmed: #081d19;
   --font: "Golos Text", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   --display: "Unbounded", Bahnschrift, "Trebuchet MS", var(--font);
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -65,15 +67,53 @@ html[data-theme="light"] {
   --ink: #12352f;
   --muted: #3a5f55;
   --line: #a3c4b0;
+  --scroll: #6f9584;
   --light: #ffb800;
   --light-hover: #ffca3d;
   --on-light: #12352f;
   --error: #a3281c;
   --overlay: rgba(18, 53, 47, .5);
+  --dimmed: #6f8c81;
 }
 
 * {
   box-sizing: border-box;
+}
+
+/* Ползунок прокрутки: скруглённая полоска без дорожки и стрелок. Прозрачная
+   рамка сужает её на вид, а хватать можно за всю ширину. */
+::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 48px;
+  border: 4px solid transparent;
+  border-radius: 7px;
+  background: var(--scroll) content-box;
+}
+
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--muted);
+}
+
+/* Firefox понимает только цвет и толщину. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: var(--scroll) transparent;
+    scrollbar-width: thin;
+  }
 }
 
 body {
@@ -939,10 +979,27 @@ body.is-drawing * {
   width: min(100%, 440px);
   max-height: calc(100vh - 32px);
   overflow: auto;
+  overscroll-behavior: contain;
   padding: 16px 24px 24px;
   border-radius: 24px;
   background: var(--bg);
   animation: open .35s var(--ease);
+}
+
+/* Пока открыто окно, страница под ним стоит. Место её ползунка занято всегда,
+   чтобы ничего не прыгало, и темнеет вместе с фоном. */
+html {
+  scrollbar-gutter: stable;
+}
+
+html:has(.overlay:not([hidden])) {
+  overflow: hidden;
+  background: var(--dimmed);
+}
+
+/* Ползунок не заезжает на скруглённые углы окна. */
+.dialog::-webkit-scrollbar-track {
+  margin: 18px 0;
 }
 
 .dialog--help {
