@@ -11,10 +11,10 @@
 
   // time — секунды на забег, bonus — секунды за решённую панель.
   const DIFFICULTIES = {
-    novice: { name: 'Начинающий', time: 10 * 60, bonus: 10 },
-    classic: { name: 'Классика', time: 15 * 60, bonus: 30 },
-    advanced: { name: 'Продвинутый', time: 20 * 60, bonus: 60 },
-    master: { name: 'Мастер', time: 25 * 60, bonus: 60 },
+    novice: { name: 'Начинающий', time: 10 * 60, bonus: 5 },
+    classic: { name: 'Классика', time: 15 * 60, bonus: 15 },
+    advanced: { name: 'Продвинутый', time: 20 * 60, bonus: 30 },
+    master: { name: 'Мастер', time: 25 * 60, bonus: 45 },
   };
 
   let run = null; // { difficulty, score, solved, skips, points, variant, best }
@@ -75,7 +75,7 @@
     store.saveRecord(run.difficulty, run.score, run.solved);
     render();
     nextHandle = setTimeout(next, NEXT_MS);
-    return `+${points(run.points)}, +${bonus === 60 ? '1 минута' : `${bonus} секунд`}`;
+    return `+${points(run.points)}, +${bonus} секунд`;
   }
 
   function skip() {
