@@ -17,7 +17,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=80">
+  <link rel="stylesheet" href="styles.css?v=82">
 </head>
 <body>
   <div class="app">
@@ -72,7 +72,7 @@
         </div>
 
         <footer class="menu-footer">
-          <p class="about"><span>Игру разработал ONETEN</span><span>Версия <span id="version"></span></span><a href="https://github.com/KoFkaDEV/line-garden" target="_blank" rel="noopener">Игра на GitHub</a></p>
+          <p class="about"><span>Игру разработал ONETEN</span><button class="about-link" id="versionBtn" type="button" title="Что изменилось"></button><a href="https://github.com/KoFkaDEV/line-garden" target="_blank" rel="noopener">Игра на GitHub</a></p>
           <div class="reset">
             <button class="btn btn--quiet btn--danger" id="resetProgressBtn" type="button" aria-describedby="resetWarning">Сбросить прогресс</button>
             <p class="reset-warning" id="resetWarning">Пройденные уровни сотрутся в обоих режимах. Вернуть их нельзя.</p>
@@ -256,23 +256,34 @@
     </div>
   </div>
 
+  <div class="overlay" id="changesOverlay" hidden>
+    <div class="dialog dialog--help" role="dialog" aria-modal="true" aria-labelledby="changesTitle">
+      <div class="dialog-head">
+        <h2 id="changesTitle"></h2>
+        <button class="btn btn--quiet btn--icon" id="changesClose" type="button" aria-label="Закрыть"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="changes" id="changesList"></div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <!-- Порядок важен: каждый модуль опирается на предыдущие. -->
+  <script src="changelog.js?v=82"></script>
   <script src="levels.js?v=67"></script>
-  <script src="js/core.js?v=76"></script>
+  <script src="js/core.js?v=82"></script>
   <script src="js/rules.js?v=60"></script>
   <script src="js/solver.js?v=64"></script>
   <script src="js/generator.js?v=66"></script>
   <script src="js/sound.js?v=55"></script>
   <script src="js/effects.js?v=66"></script>
   <script src="js/render.js?v=66"></script>
-  <script src="js/state.js?v=76"></script>
+  <script src="js/state.js?v=82"></script>
   <script src="js/ball.js?v=70"></script>
   <script src="js/timer.js?v=40"></script>
   <script src="js/menu.js?v=71"></script>
   <script src="js/play.js?v=71"></script>
   <script src="js/editor.js?v=66"></script>
-  <script src="game.js?v=76"></script>
+  <script src="game.js?v=82"></script>
 </body>
 </html>

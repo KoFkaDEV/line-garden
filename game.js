@@ -70,7 +70,34 @@
     dom.randomOverlay.hidden = !open;
   }
 
+  function toggleChanges(open) {
+    dom.changesOverlay.hidden = !open;
+    if (open) dom.changesClose.focus();
+    else if (dom.changesOverlay.contains(document.activeElement)) dom.versionBtn.focus();
+  }
+
+  /** Номер версии и окно с её историей, новое сверху. */
+  function renderChanges() {
+    const [major, ...rest] = window.LINE_GARDEN_CHANGES.map(({ items }) => items.length);
+    const version = `Версия ${[major, ...rest.map(LG.core.pad2)].join('.')}`;
+    dom.versionBtn.textContent = version;
+    dom.changesTitle.textContent = version;
+    for (const { title, items } of window.LINE_GARDEN_CHANGES) {
+      const heading = document.createElement('h3');
+      heading.textContent = title;
+      const list = document.createElement('ol');
+      list.reversed = true;
+      for (const text of [...items].reverse()) {
+        const item = document.createElement('li');
+        item.textContent = text;
+        list.append(item);
+      }
+      dom.changesList.append(heading, list);
+    }
+  }
+
   function closeOverlays() {
+    toggleChanges(false);
     toggleHelp(false);
     toggleRandom(false);
   }
@@ -158,6 +185,9 @@
     onClick(dom.helpBtn, () => toggleHelp(true));
     onClick(dom.helpClose, () => toggleHelp(false));
     closeOnBackdrop(dom.helpOverlay, () => toggleHelp(false));
+    onClick(dom.versionBtn, () => toggleChanges(true));
+    onClick(dom.changesClose, () => toggleChanges(false));
+    closeOnBackdrop(dom.changesOverlay, () => toggleChanges(false));
     onClick(dom.randomBtn, () => toggleRandom(true));
     onClick(dom.randomClose, () => toggleRandom(false));
     closeOnBackdrop(dom.randomOverlay, () => toggleRandom(false));
@@ -187,7 +217,8 @@
     });
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
-      if (!dom.helpOverlay.hidden) toggleHelp(false);
+      if (!dom.changesOverlay.hidden) toggleChanges(false);
+      else if (!dom.helpOverlay.hidden) toggleHelp(false);
       else toggleRandom(false);
     });
 
@@ -201,7 +232,7 @@
   LG.app = { setView, morph, closeOverlays, showMenu, nextRandom: () => openRandom(lastProfile) };
 
   store.load();
-  dom.version.textContent = LG.core.VERSION;
+  renderChanges();
   applyTheme(state.theme);
   renderSound();
   bind();

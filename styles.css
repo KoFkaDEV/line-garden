@@ -621,12 +621,22 @@ body.is-returning .hero-line * {
   font-size: 15px;
 }
 
-.about a {
+.about a,
+.about-link {
   color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 
-.about a:hover {
+.about-link {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.about a:hover,
+.about-link:hover {
   color: var(--ink);
 }
 
@@ -980,6 +990,29 @@ body.is-drawing * {
 .legend p {
   margin-top: 2px;
   color: var(--muted);
+}
+
+.changes h3 {
+  margin-top: 24px;
+  font-size: 16px;
+}
+
+.changes h3:first-child {
+  margin-top: 0;
+}
+
+.changes ol {
+  margin: 8px 0 0;
+  padding-left: 28px;
+}
+
+.changes li {
+  padding: 3px 0 3px 4px;
+}
+
+.changes li::marker {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .random-options {
