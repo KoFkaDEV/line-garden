@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>Сад линий</title>
+  <meta name="description" content="Головоломка: проведи линию от круга к выходу и выполни правила знаков.">
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem('line-garden-v3-theme');
+        var theme = stored || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.dataset.theme = theme;
+      } catch (error) {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css?v=80">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <button class="brand" id="brandBtn" type="button">Сад линий</button>
+      <div class="topbar-actions">
+        <button class="btn btn--quiet" id="helpBtn" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.6M12 16.4v.1"/></svg><span>Правила</span></button>
+        <button class="btn btn--quiet btn--icon" id="soundBtn" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+        <button class="btn btn--quiet btn--icon" id="themeBtn" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><circle cx="12" cy="12" r="8.5"/><path class="fill" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>
+      </div>
+    </header>
+
+    <main>
+      <section class="view view--menu" id="menuView">
+        <div class="hero">
+          <h1>Сад линий</h1>
+          <!-- Дорожка загорается по мере прохождения: --done от 0 до 1. -->
+          <svg class="hero-line hero-line--wide" viewBox="0 0 1120 300" aria-hidden="true">
+            <path class="rail" d="M30 176H792V20H1109"/>
+            <path class="lit" pathLength="1" d="M30 176H792V20H1109"/>
+            <circle cx="30" cy="176" r="28"/>
+          </svg>
+          <svg class="hero-line hero-line--narrow" viewBox="0 0 343 36" aria-hidden="true">
+            <path class="rail" d="M18 18H336"/>
+            <path class="lit" pathLength="1" d="M18 18H336"/>
+            <circle cx="18" cy="18" r="17"/>
+          </svg>
+          <div class="hero-text">
+            <p class="lede">Проведи линию от круга к выходу и выполни правила всех знаков на панели.</p>
+            <p class="save-note" id="saveNote"></p>
+          </div>
+          <div class="hero-side">
+          <div class="menu-actions">
+            <button class="btn btn--primary" id="continueBtn" type="button">Играть</button>
+            <button class="btn" id="randomBtn" type="button">Случайный уровень</button>
+            <button class="btn" id="editorBtn" type="button">Создать свой</button>
+          </div>
+          <div class="mode-row" role="group" aria-label="Режим игры">
+            <button class="mode-btn" type="button" data-mode="calm">Без таймера</button>
+            <button class="mode-btn" type="button" data-mode="challenge">На время</button>
+          </div>
+          <p class="mode-note" id="modeNote"></p>
+          </div>
+        </div>
+
+        <div class="menu-main">
+          <div class="route">
+            <div class="tabs" id="sectionTabs" role="tablist" aria-label="Разделы"></div>
+            <span class="route-mark" id="routeMark" aria-hidden="true"></span>
+          </div>
+          <div id="campaign" role="tabpanel"></div>
+        </div>
+
+        <footer class="menu-footer">
+          <p class="about"><span>Игру разработал ONETEN</span><span>Версия <span id="version"></span></span><a href="https://github.com/KoFkaDEV/line-garden" target="_blank" rel="noopener">Игра на GitHub</a></p>
+          <div class="reset">
+            <button class="btn btn--quiet btn--danger" id="resetProgressBtn" type="button" aria-describedby="resetWarning">Сбросить прогресс</button>
+            <p class="reset-warning" id="resetWarning">Пройденные уровни сотрутся в обоих режимах. Вернуть их нельзя.</p>
+          </div>
+        </footer>
+      </section>
+
+      <section class="view view--game" id="gameView" hidden>
+        <div class="game-head">
+          <button class="btn btn--quiet" id="menuBtn" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M15 5l-7 7 7 7"/></svg><span>Уровни</span></button>
+          <span class="timer" id="timer" hidden>00:00</span>
+          <button class="btn btn--quiet" id="restartBtn" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg><span>Заново</span></button>
+        </div>
+        <div class="game-title">
+          <h2 id="levelName"></h2>
+          <p id="hint"></p>
+        </div>
+        <div class="board-shell" id="boardShell">
+          <canvas id="board" aria-label="Игровое поле"></canvas>
+        </div>
+        <div class="game-foot">
+          <p class="status" id="rulesLine" aria-live="polite"></p>
+          <div class="result" id="result" hidden>
+            <button class="btn btn--primary" id="resultNext" type="button">Следующий уровень</button>
+            <button class="btn" id="resultRetry" type="button">Пройти ещё раз</button>
+            <button class="btn btn--quiet" id="resultMenu" type="button">К списку уровней</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="view view--editor" id="editorView" hidden>
+        <div class="game-head">
+          <button class="btn btn--quiet" id="editorBackBtn" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M15 5l-7 7 7 7"/></svg><span>Уровни</span></button>
+        </div>
+        <h2>Свой уровень</h2>
+
+        <div class="editor-layout">
+          <div class="editor-main">
+            <div class="tool-row" id="toolRow" role="toolbar" aria-label="Инструменты редактора">
+              <button class="tool-btn is-active" data-tool="start" type="button" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><circle class="fill" cx="8" cy="12" r="5"/><path d="M12 12h9" class="thick"/></svg><span>Вход</span></button>
+              <button class="tool-btn" data-tool="end" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M9 4v16" class="thick"/><path d="M9 12h11" class="thick"/></svg><span>Выход</span></button>
+              <button class="tool-btn" data-tool="break" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M3 12h6.2M14.8 12H21" class="thick"/></svg><span>Разрыв</span></button>
+              <button class="tool-btn" data-tool="hex" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M2 12h20" class="thick"/><path class="black" d="M17 12l-2.500 4.300h-5L7 12l2.500-4.300h5z"/></svg><span>Точка</span></button>
+              <button class="tool-btn" data-tool="black" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><rect class="black" x="6" y="6" width="12" height="12" rx="3"/></svg><span>Чёрный</span></button>
+              <button class="tool-btn" data-tool="white" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><rect class="white" x="6" y="6" width="12" height="12" rx="3"/></svg><span>Белый</span></button>
+              <button class="tool-btn" data-tool="color" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><rect class="blue" x="3" y="7.5" width="8.5" height="8.5" rx="2.2"/><rect class="pink" x="13" y="7.5" width="8.5" height="8.5" rx="2.2"/></svg><span>Цветной</span></button>
+              <button class="tool-btn" data-tool="triangle" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path class="fill" d="M4 16l4-8 4 8zM12.5 16l4-8 4 8z"/></svg><span>Треугольник</span></button>
+              <button class="tool-btn" data-tool="shape" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path class="fill" d="M5 5h6v6H5zM12 5h6v6h-6zM5 12h6v6H5z"/></svg><span>Фигура</span></button>
+              <button class="tool-btn" data-tool="tilted" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path class="fill" transform="rotate(-17 12 12)" d="M5 5h6v6H5zM12 5h6v6h-6zM5 12h6v6H5z"/></svg><span>Наклонная</span></button>
+              <button class="tool-btn" data-tool="hollow" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 6h5v5H6zM13 6h5v5h-5zM6 13h5v5H6z"/></svg><span>Пустая</span></button>
+              <button class="tool-btn" data-tool="rotate" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M19 12a7 7 0 1 1-2.200-5.100M19 4v4h-4"/></svg><span>Повернуть</span></button>
+              <button class="tool-btn" data-tool="star" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path class="blue" d="M12 3.6l2.5 5.4 5.9.7-4.4 4 1.2 5.8-5.2-2.9-5.2 2.9L8 13.7l-4.4-4 5.9-.7z"/></svg><span>Звезда</span></button>
+              <button class="tool-btn" data-tool="eraser" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 5l6 6 6-6M12 11v8" class="thick"/></svg><span>Удалитель</span></button>
+              <button class="tool-btn" data-tool="erase" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M5 15l8-9 6 5-7 8H8.500z"/><path d="M9 10.500l6 5"/></svg><span>Стереть</span></button>
+            </div>
+            <div class="board-shell board-shell--editor" id="editorShell">
+              <canvas id="editorCanvas" aria-label="Поле редактора"></canvas>
+            </div>
+            <p class="status" id="editorHint" aria-live="polite"></p>
+          </div>
+
+          <aside class="editor-side">
+            <label class="field">
+              <span>Название</span>
+              <input id="editorName" type="text" maxlength="28" placeholder="Мой уровень" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>Размер, клеток</span>
+              <select id="editorSize">
+                <option value="2">1 × 1</option>
+                <option value="3">2 × 2</option>
+                <option value="4">3 × 3</option>
+                <option value="5">4 × 4</option>
+                <option value="6" selected>5 × 5</option>
+                <option value="7">6 × 6</option>
+                <option value="8">7 × 7</option>
+                <option value="9">8 × 8</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Помехи</span>
+              <select id="editorEffect"></select>
+            </label>
+            <label class="check">
+              <input id="editorDark" type="checkbox">
+              <span>Тёмная панель, белая линия</span>
+            </label>
+            <label class="check">
+              <input id="editorMirror" type="checkbox">
+              <span>Вторая линия, зеркальная</span>
+            </label>
+            <div class="editor-actions">
+              <button class="btn btn--primary" id="editorSave" type="button">Сохранить</button>
+              <button class="btn" id="editorTest" type="button">Найти решение</button>
+              <button class="btn btn--quiet" id="editorClear" type="button">Очистить поле</button>
+            </div>
+            <div class="saved">
+              <h3>Мои уровни <span id="savedCount">0</span></h3>
+              <div class="saved-list" id="savedLevels"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="overlay" id="helpOverlay" hidden>
+    <div class="dialog dialog--help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="dialog-head">
+        <h2 id="helpTitle">Правила</h2>
+        <button class="btn btn--quiet btn--icon" id="helpClose" type="button" aria-label="Закрыть"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <ul class="legend">
+        <li>
+          <span class="legend-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M4 19h5V6h11" class="thick"/></svg></span>
+          <div><h3>Линия</h3><p>Нажми на круг и, не отпуская, веди к выходу — короткой полосе у края. Линия не проходит через саму себя. Чтобы отступить, веди назад. Отпусти у выхода, и панель проверит решение.</p></div>
+        </li>
+        <li>
+          <span class="legend-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M3 12h6.2M14.8 12H21" class="thick"/></svg></span>
+          <div><h3>Разрыв</h3><p>Здесь дорожка оборвана, линия не пройдёт. Области он не разделяет: это делает только линия.</p></div>
+        </li>
+        <li>
+          <span class="legend-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M2 12h20" class="thick"/><path class="black" d="M17 12l-2.500 4.300h-5L7 12l2.500-4.300h5z"/></svg></span>
+          <div><h3>Точки</h3><p>Линия должна пройти через каждую точку на дорожках.</p></div>
+        </li>
+        <li>
+          <span class="legend-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><rect class="black" x="3" y="7.5" width="8.5" height="8.5" rx="2.2"/><rect class="white" x="13" y="7.5" width="8.5" height="8.5" rx="2.2"/></svg></span>
+          <div><h3>Квадраты</h3><p>Линия делит панель на области. Квадраты разных цветов не должны оказаться в одной области.</p></div>
+        </li>
+        <li>
+          <span class="legend-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path class="fill" d="M4 16l4-8 4 8zM12.5 16l4-8 4 8z"/></svg></span>
+          <div><h3>Треугольники</h3><p>Сколько треугольников в клетке, столько её сторон должна пройти линия.</p></div>
+        </li>
+        <li>
+          <span class="legend-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path class="fill" d="M5 5h6v6H5zM12 5h6v6h-6zM5 12h6v6H5z"/></svg></span>
+          <div><h3>Фигура</h3><p>Область должна точно повторять форму фигуры. Если фигур в области несколько, они вместе складываются в неё без пустот. Прямую фигуру вращать нельзя.</p></div>
+        </li>
+        <li>
+          <span class="legend-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path class="fill" transform="rotate(-17 12 12)" d="M5 5h6v6H5zM12 5h6v6h-6zM5 12h6v6H5z"/></svg></span>
+          <div><h3>Наклонная фигура</h3><p>То же, но её можно вращать. Отражать нельзя.</p></div>
+        </li>
+        <li>
+          <span class="legend-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 6h5v5H6zM13 6h5v5h-5zM6 13h5v5H6z"/></svg></span>
+          <div><h3>Пустая фигура</h3><p>Вычитает свои клетки из обычных фигур той же области. Квадрат 2 × 2 и пустая клетка вместе дают уголок.</p></div>
+        </li>
+        <li>
+          <span class="legend-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path class="blue" d="M12 3.6l2.5 5.4 5.9.7-4.4 4 1.2 5.8-5.2-2.9-5.2 2.9L8 13.7l-4.4-4 5.9-.7z"/></svg></span>
+          <div><h3>Звёзды</h3><p>В области со звездой должно быть ровно два знака её цвета: две звезды или звезда и квадрат.</p></div>
+        </li>
+        <li>
+          <span class="legend-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 5l6 6 6-6M12 11v8" class="thick"/></svg></span>
+          <div><h3>Удалитель</h3><p>Отменяет в своей области один знак, правило которого нарушено. Если нарушений нет, решение не примут.</p></div>
+        </li>
+        <li>
+          <span class="legend-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M3 19V6h5M21 19V6h-5" class="thick"/><path d="M12 3v18" stroke-dasharray="2 3"/></svg></span>
+          <div><h3>Отражение</h3><p>На некоторых панелях две линии: вторая повторяет твою зеркально. Обе делят панель на области. Через середину они не переходят. Синюю точку проходит синяя линия, жёлтую — жёлтая, чёрную — любая.</p></div>
+        </li>
+        <li>
+          <span class="legend-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M3 6h12M8 10h13M3 14h10M10 18h11" class="thick"/></svg></span>
+          <div><h3>Помехи</h3><p>Повреждённая панель мешает смотреть, но правила те же. Решишь её, и помехи исчезнут.</p></div>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="overlay" id="randomOverlay" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="randomTitle">
+      <div class="dialog-head">
+        <h2 id="randomTitle">Случайный уровень</h2>
+        <button class="btn btn--quiet btn--icon" id="randomClose" type="button" aria-label="Закрыть"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="random-options">
+        <button class="random-option" data-profile="mini3" type="button"><strong>Крошечный</strong><span>2 × 2, без знаков</span></button>
+        <button class="random-option" data-profile="mini4" type="button"><strong>Маленький</strong><span>3 × 3, без знаков</span></button>
+        <button class="random-option" data-profile="flow" type="button"><strong>Средний</strong><span>5 × 5, квадраты</span></button>
+        <button class="random-option" data-profile="protocol" type="button"><strong>Большой</strong><span>6 × 6, квадраты, треугольники и звёзды</span></button>
+        <button class="random-option" data-profile="core" type="button"><strong>Огромный</strong><span>7 × 7, пять видов знаков</span></button>
+        <button class="random-option" data-profile="mirror" type="button"><strong>Зеркальный</strong><span>6 × 6, две линии и точки</span></button>
+        <button class="random-option" data-profile="broken" type="button"><strong>Повреждённый</strong><span>5 × 5, цветные знаки и помехи</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Порядок важен: каждый модуль опирается на предыдущие. -->
+  <script src="levels.js?v=67"></script>
+  <script src="js/core.js?v=76"></script>
+  <script src="js/rules.js?v=60"></script>
+  <script src="js/solver.js?v=64"></script>
+  <script src="js/generator.js?v=66"></script>
+  <script src="js/sound.js?v=55"></script>
+  <script src="js/effects.js?v=66"></script>
+  <script src="js/render.js?v=66"></script>
+  <script src="js/state.js?v=76"></script>
+  <script src="js/ball.js?v=70"></script>
+  <script src="js/timer.js?v=40"></script>
+  <script src="js/menu.js?v=71"></script>
+  <script src="js/play.js?v=71"></script>
+  <script src="js/editor.js?v=66"></script>
+  <script src="game.js?v=76"></script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+'use strict';
+
+// Точка входа: переключает экраны, вешает общие события и запускает игру.
+// Сами модули лежат в js/ и подключаются в index.html по порядку.
+(function (LG) {
+  const { storage, state, dom, store, timer, menu, play, editor, sound, toast } = LG;
+  const { KEYS } = storage;
+
+  // ---------- экраны ----------
+
+  const calmMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  /**
+   * Плавно меняет экран: панель from вырастает в ту, что вернёт to(). Без
+   * поддержки браузера и при спокойной анимации экран меняется сразу.
+   */
+  function morph(change, from, to = () => dom.board) {
+    if (!document.startViewTransition || calmMotion.matches || document.hidden) {
+      change();
+      return;
+    }
+    const mark = (canvas, name) => {
+      if (canvas) canvas.style.viewTransitionName = name;
+    };
+    let target = null;
+    mark(from, 'panel');
+    const transition = document.startViewTransition(() => {
+      mark(from, '');
+      change();
+      target = to();
+      mark(target, 'panel');
+    });
+    transition.ready.catch(() => {}); // переход прервал следующий
+    transition.finished.finally(() => mark(target, ''));
+  }
+
+  /** Из игры в меню: панель возвращается на своё место в ряду. */
+  function backToMenu() {
+    const index = state.levelIndex;
+    const inGame = state.view === 'game';
+    morph(showMenu, inGame ? dom.board : null, () => (inGame ? menu.cardCanvas(index) : null));
+  }
+
+  function setView(view) {
+    closeOverlays();
+    if (view !== 'game') play.leave();
+    state.view = view;
+    document.body.dataset.view = view;
+    if (view !== 'menu') document.body.classList.add('is-returning');
+    dom.menuView.hidden = view !== 'menu';
+    dom.gameView.hidden = view !== 'game';
+    dom.editorView.hidden = view !== 'editor';
+    window.scrollTo(0, 0);
+  }
+
+  function showMenu() {
+    setView('menu');
+    menu.render();
+  }
+
+  // ---------- окна ----------
+
+  /** Пока открыта справка, время в «Испытании» стоит. */
+  function toggleHelp(open) {
+    dom.helpOverlay.hidden = !open;
+    timer.setPaused('help', open);
+  }
+
+  function toggleRandom(open) {
+    dom.randomOverlay.hidden = !open;
+  }
+
+  function closeOverlays() {
+    toggleHelp(false);
+    toggleRandom(false);
+  }
+
+  let lastProfile = 'flow';
+
+  function openRandom(profile) {
+    lastProfile = profile;
+    const level = LG.generator.generateRandom(profile, Date.now());
+    if (level) play.open(level);
+    else toast('Не получилось собрать уровень, попробуй ещё раз');
+  }
+
+  // ---------- настройки ----------
+
+  function applyTheme(theme) {
+    state.theme = theme;
+    document.documentElement.dataset.theme = theme;
+    const label = theme === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему';
+    dom.themeBtn.setAttribute('aria-label', label);
+    dom.themeBtn.title = label;
+  }
+
+  // Тему запоминаем только по выбору игрока, иначе берём системную.
+  function toggleTheme() {
+    applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+    storage.write(KEYS.theme, state.theme);
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+    storage.write(KEYS.mode, mode);
+    menu.render();
+  }
+
+  function renderSound() {
+    const label = sound.enabled ? 'Выключить звук' : 'Включить звук';
+    dom.soundBtn.classList.toggle('is-off', !sound.enabled);
+    dom.soundBtn.setAttribute('aria-label', label);
+    dom.soundBtn.title = label;
+  }
+
+  function toggleSound() {
+    sound.enabled = !sound.enabled;
+    storage.write(KEYS.sound, sound.enabled ? 'on' : 'off');
+    sound.click();
+    sound.syncHum();
+    renderSound();
+  }
+
+  function resetProgress() {
+    if (!window.confirm('Стереть все пройденные уровни в обоих режимах? Вернуть их нельзя.')) return;
+    const saved = store.resetProgress();
+    menu.render();
+    toast(saved ? 'Прогресс сброшен' : 'Не сброшено: браузер запретил хранение данных');
+  }
+
+  // ---------- события ----------
+
+  const onClick = (element, handler) => element.addEventListener('click', () => handler());
+
+  function closeOnBackdrop(overlay, close) {
+    overlay.addEventListener('click', (event) => {
+      if (event.target === overlay) close();
+    });
+  }
+
+  function bind() {
+    onClick(dom.brandBtn, backToMenu);
+    onClick(dom.menuBtn, backToMenu);
+    onClick(dom.editorBackBtn, backToMenu);
+    onClick(dom.resultMenu, backToMenu);
+    onClick(dom.continueBtn, () => {
+      const index = menu.continueIndex();
+      morph(() => play.openCampaign(index), menu.cardCanvas(index));
+    });
+    onClick(dom.editorBtn, () => morph(() => editor.open(), null, () => null));
+    onClick(dom.themeBtn, () => morph(toggleTheme, null, () => null));
+    onClick(dom.soundBtn, toggleSound);
+    onClick(dom.resetProgressBtn, resetProgress);
+    document.querySelectorAll('.mode-btn').forEach((button) => {
+      onClick(button, () => setMode(button.dataset.mode));
+    });
+
+    onClick(dom.helpBtn, () => toggleHelp(true));
+    onClick(dom.helpClose, () => toggleHelp(false));
+    closeOnBackdrop(dom.helpOverlay, () => toggleHelp(false));
+    onClick(dom.randomBtn, () => toggleRandom(true));
+    onClick(dom.randomClose, () => toggleRandom(false));
+    closeOnBackdrop(dom.randomOverlay, () => toggleRandom(false));
+    document.querySelectorAll('.random-option').forEach((button) => {
+      onClick(button, () => morph(() => openRandom(button.dataset.profile), null));
+    });
+
+    dom.campaign.addEventListener('click', (event) => {
+      const row = event.target.closest('.level');
+      if (!row) return;
+      if (row.dataset.custom === undefined) {
+        morph(() => play.openCampaign(Number(row.dataset.level)), row.querySelector('canvas'));
+        return;
+      }
+      const level = store.readCustom()[Number(row.dataset.custom)];
+      if (level) morph(() => play.open(level), row.querySelector('canvas'));
+    });
+
+    window.addEventListener('resize', () => {
+      menu.draw();
+      play.draw();
+      editor.draw();
+    });
+    document.addEventListener('visibilitychange', () => {
+      timer.setPaused('hidden', document.hidden);
+      sound.syncHum();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      if (!dom.helpOverlay.hidden) toggleHelp(false);
+      else toggleRandom(false);
+    });
+
+    menu.bind();
+    play.bind();
+    editor.bind();
+  }
+
+  // ---------- запуск ----------
+
+  LG.app = { setView, morph, closeOverlays, showMenu, nextRandom: () => openRandom(lastProfile) };
+
+  store.load();
+  dom.version.textContent = LG.core.VERSION;
+  applyTheme(state.theme);
+  renderSound();
+  bind();
+  showMenu();
+
+  // Модули видны снаружи только с ?debug в адресе.
+  if (!new URLSearchParams(window.location.search).has('debug')) delete window.LineGarden;
+})(window.LineGarden);
