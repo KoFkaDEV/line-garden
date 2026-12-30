@@ -17,7 +17,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=87">
+  <link rel="stylesheet" href="styles.css?v=89">
 </head>
 <body>
   <div class="app">
@@ -166,6 +166,7 @@
             </label>
             <div class="editor-actions">
               <button class="btn btn--primary" id="editorSave" type="button">Сохранить</button>
+              <button class="btn" id="editorShare" type="button">Поделиться</button>
               <button class="btn" id="editorTest" type="button">Найти решение</button>
               <button class="btn btn--quiet" id="editorClear" type="button">Очистить поле</button>
             </div>
@@ -256,6 +257,26 @@
     </div>
   </div>
 
+  <div class="overlay" id="shareOverlay" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+      <div class="dialog-head">
+        <h2 id="shareTitle">Поделиться</h2>
+        <button class="btn btn--quiet btn--icon" id="shareClose" type="button" aria-label="Закрыть"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <p id="shareNote" aria-live="polite"></p>
+      <div class="share" id="shareBody" hidden>
+        <label class="field">
+          <span>Ссылка на уровень</span>
+          <input id="shareLink" type="text" readonly>
+        </label>
+        <div class="share-actions">
+          <button class="btn btn--primary" id="shareCopy" type="button">Скопировать</button>
+          <button class="btn" id="shareSend" type="button">Отправить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="overlay" id="changesOverlay" hidden>
     <div class="dialog dialog--changes" role="dialog" aria-modal="true" aria-labelledby="changesTitle">
       <div class="dialog-head">
@@ -272,21 +293,22 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <!-- Порядок важен: каждый модуль опирается на предыдущие. -->
-  <script src="changelog.js?v=88"></script>
+  <script src="changelog.js?v=89"></script>
   <script src="levels.js?v=67"></script>
   <script src="js/core.js?v=82"></script>
   <script src="js/rules.js?v=60"></script>
+  <script src="js/share.js?v=89"></script>
   <script src="js/solver.js?v=64"></script>
   <script src="js/generator.js?v=66"></script>
   <script src="js/sound.js?v=55"></script>
   <script src="js/effects.js?v=66"></script>
   <script src="js/render.js?v=66"></script>
-  <script src="js/state.js?v=87"></script>
+  <script src="js/state.js?v=89"></script>
   <script src="js/ball.js?v=70"></script>
   <script src="js/timer.js?v=40"></script>
   <script src="js/menu.js?v=71"></script>
   <script src="js/play.js?v=83"></script>
-  <script src="js/editor.js?v=66"></script>
-  <script src="game.js?v=87"></script>
+  <script src="js/editor.js?v=89"></script>
+  <script src="game.js?v=89"></script>
 </body>
 </html>

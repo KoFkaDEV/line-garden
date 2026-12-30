@@ -54,8 +54,21 @@
   }
 
   function showMenu() {
+    // Вышли из чужого уровня: после обновления страницы он не должен вернуться.
+    if (LG.share.isLink(window.location.hash)) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
     setView('menu');
     menu.render();
+  }
+
+  /** Открывает уровень из адреса страницы. Возвращает false, если его там нет. */
+  function openShared() {
+    if (!LG.share.isLink(window.location.hash)) return false;
+    const level = LG.share.fromHash(window.location.hash);
+    if (level) play.open(level);
+    else toast('Ссылка на уровень повреждена, попроси прислать её ещё раз');
+    return Boolean(level);
   }
 
   // ---------- окна ----------
@@ -117,6 +130,7 @@
     toggleChanges(false);
     toggleHelp(false);
     toggleRandom(false);
+    editor.closeShare();
   }
 
   let lastProfile = 'flow';
@@ -228,6 +242,7 @@
       play.draw();
       editor.draw();
     });
+    window.addEventListener('hashchange', openShared);
     document.addEventListener('visibilitychange', () => {
       timer.setPaused('hidden', document.hidden);
       sound.syncHum();
@@ -236,6 +251,7 @@
       if (event.key !== 'Escape') return;
       if (!dom.changesOverlay.hidden) toggleChanges(false);
       else if (!dom.helpOverlay.hidden) toggleHelp(false);
+      else if (!dom.shareOverlay.hidden) editor.closeShare();
       else toggleRandom(false);
     });
 
@@ -253,7 +269,7 @@
   applyTheme(state.theme);
   renderSound();
   bind();
-  showMenu();
+  if (!openShared()) showMenu();
 
   // Модули видны снаружи только с ?debug в адресе.
   if (!new URLSearchParams(window.location.search).has('debug')) delete window.LineGarden;

@@ -8,12 +8,12 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
-const context = vm.createContext({ performance, setTimeout });
+const context = vm.createContext({ performance, setTimeout, btoa, atob, TextEncoder, TextDecoder });
 context.window = context;
-for (const file of ['levels.js', 'js/core.js', 'js/rules.js', 'js/solver.js', 'js/generator.js']) {
+for (const file of ['levels.js', 'js/core.js', 'js/rules.js', 'js/share.js', 'js/solver.js', 'js/generator.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
 }
-const { core, rules, solver, generator } = context.LineGarden;
+const { core, rules, share, solver, generator } = context.LineGarden;
 const { LEVELS, SECTIONS } = context.LINE_GARDEN;
 
 const level = (extra) => ({ n: 3, start: [0, 2], end: [2, 0], breaks: [], ...core.cloneSigns({}), ...extra });
@@ -23,6 +23,44 @@ const accepts = (extra, line = STAIRS) => rules.evaluateLevel(level(extra), line
 const dot = (x, y, color) => ({ cell: [x, y], color });
 
 const tests = {
+  'ссылка: уровень возвращается таким же'() {
+    const fields = ['n', 'start', 'end', 'mirror', 'dark', 'effect', 'breaks', 'hexes', ...core.SIGN_KINDS];
+    // Порядок разрывов и клеток фигуры правилам безразличен.
+    const plain = (item) => JSON.stringify(fields.map((field) => {
+      if (field === 'breaks') return item.breaks.map(([a, b, c, d]) => core.edgeKey([a, b], [c, d]));
+      if (field === 'shapes') return item.shapes.map((sign) => [sign.cell, rules.cellsSignature(sign.cells), !!sign.tilt, !!sign.hollow]);
+      if (field === 'mirror' || field === 'dark') return !!item[field];
+      return item[field] || null;
+    }));
+    for (const source of LEVELS) {
+      const item = { ...source, ...core.cloneSigns(source), breaks: source.breaks || [] };
+      const text = share.encode(item);
+      assert(/^[\w.-]+A$/.test(text) && !text.includes('_'), `знаки ссылки: ${source.name}`);
+      const back = share.decode(text);
+      assert(back, `не читается: ${source.name}`);
+      assert.strictEqual(plain(back), plain(item));
+      assert.strictEqual(back.name, source.name);
+      assert(rules.evaluateLevel(back, source.solution).valid, `решение: ${source.name}`);
+    }
+  },
+  'ссылка: повреждённая не открывается и не ломает игру'() {
+    const item = { ...LEVELS[30], ...core.cloneSigns(LEVELS[30]), breaks: LEVELS[30].breaks || [] };
+    const text = share.encode(item);
+    for (const bad of ['', 'A', 'привет', '%%%', text.slice(0, -5), text + 'AAAA']) assert.strictEqual(share.decode(bad), null, bad);
+    const rng = core.mulberry32(7);
+    const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-.';
+    let opened = 0;
+    for (let i = 0; i < 20000; i++) {
+      const at = Math.floor(rng() * (text.length - 1));
+      const broken = share.decode(text.slice(0, at) + abc[Math.floor(rng() * 64)] + text.slice(at + 1));
+      if (broken) {
+        opened++;
+        assert(broken.n >= 2 && broken.n <= 9);
+        rules.evaluateLevel(broken, item.solution);
+      }
+    }
+    assert(opened < 20000 * 0.05, `открылось повреждённых: ${opened}`);
+  },
   'версии: растёт одно число, младшие сбрасываются'() {
     vm.runInContext(fs.readFileSync(path.join(root, 'changelog.js'), 'utf8'), context);
     const releases = context.LINE_GARDEN_CHANGES;

@@ -942,6 +942,7 @@ body.is-drawing * {
 
 .saved-actions {
   display: flex;
+  flex-wrap: wrap;
   margin-left: -10px;
 }
 
@@ -960,6 +961,20 @@ body.is-drawing * {
 
 .saved-btn.is-danger {
   color: var(--error);
+}
+
+/* ---------- ссылка на уровень ---------- */
+
+.share {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 /* ---------- окна ---------- */

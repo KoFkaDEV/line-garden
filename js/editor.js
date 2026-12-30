@@ -290,6 +290,78 @@
     toast('Уровень сохранён');
   }
 
+  // ---------- ссылка на уровень ----------
+
+  let shareTurn = 0; // растёт с каждым открытием и закрытием окна ссылки
+  let shareOpener = null;
+
+  /** Показывает ссылку, но сначала убеждается, что уровень проходится. */
+  async function share(level) {
+    const turn = ++shareTurn;
+    shareOpener = document.activeElement;
+    dom.shareTitle.textContent = level.name;
+    dom.shareBody.hidden = true;
+    dom.shareNote.textContent = 'Проверяю, что уровень можно пройти…';
+    dom.shareOverlay.hidden = false;
+    dom.shareClose.focus();
+    let status = 'solved';
+    if (!level.solution.length) {
+      ({ status } = await LG.solver.solveAsync(level, {
+        budgetMs: SOLVE_BUDGET_MS,
+        isCancelled: () => turn !== shareTurn,
+      }));
+    }
+    if (turn !== shareTurn) return;
+    if (status === 'none') {
+      dom.shareNote.textContent = 'У этого уровня нет решения. Измени его, и ссылка появится.';
+      return;
+    }
+    let link = '';
+    try {
+      link = LG.share.link(level);
+    } catch (error) {
+      dom.shareNote.textContent = 'Этот уровень не получилось уместить в ссылку.';
+      return;
+    }
+    dom.shareNote.textContent =
+      status === 'solved'
+        ? 'Любой, кто откроет ссылку, сразу попадёт в этот уровень.'
+        : 'За 10 секунд решение не нашлось. Прежде чем отправлять, пройди уровень сам.';
+    dom.shareLink.value = link;
+    dom.shareSend.hidden = !navigator.share;
+    dom.shareBody.hidden = false;
+    dom.shareCopy.focus();
+  }
+
+  function closeShare() {
+    shareTurn++;
+    if (dom.shareOverlay.hidden) return;
+    dom.shareOverlay.hidden = true;
+    if (shareOpener) shareOpener.focus();
+  }
+
+  async function copyLink() {
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(dom.shareLink.value);
+      copied = true;
+    } catch (error) {
+      // Открыто файлом или браузер не дал доступ к буферу.
+      dom.shareLink.select();
+      copied = document.execCommand('copy');
+    }
+    toast(copied ? 'Ссылка скопирована' : 'Не скопировалось: выдели ссылку и скопируй сам');
+  }
+
+  function sendLink() {
+    const title = dom.shareTitle.textContent;
+    navigator.share({ title: `Сад линий: ${title}`, url: dom.shareLink.value }).catch(() => {}); // передумал
+  }
+
+  function shareCurrent() {
+    if (isReady()) share(toLevel());
+  }
+
   // ---------- мои секторы ----------
 
   function savedItem(level, index) {
@@ -306,7 +378,7 @@
     info.append(name, meta);
     const actions = document.createElement('div');
     actions.className = 'saved-actions';
-    for (const [action, label] of [['play', 'Играть'], ['edit', 'Изменить'], ['delete', 'Удалить']]) {
+    for (const [action, label] of [['play', 'Играть'], ['share', 'Поделиться'], ['edit', 'Изменить'], ['delete', 'Удалить']]) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = action === 'delete' ? 'saved-btn is-danger' : 'saved-btn';
@@ -379,6 +451,7 @@
     const level = store.readCustom()[index];
     if (!level) return;
     if (button.dataset.action === 'play') LG.play.open(level);
+    else if (button.dataset.action === 'share') share(level);
     else if (button.dataset.action === 'edit') edit(level);
     else remove(index);
   }
@@ -468,6 +541,14 @@
     });
     dom.editorTest.addEventListener('click', check);
     dom.editorSave.addEventListener('click', save);
+    dom.editorShare.addEventListener('click', shareCurrent);
+    dom.shareClose.addEventListener('click', closeShare);
+    dom.shareOverlay.addEventListener('click', (event) => {
+      if (event.target === dom.shareOverlay) closeShare();
+    });
+    dom.shareCopy.addEventListener('click', copyLink);
+    dom.shareSend.addEventListener('click', sendLink);
+    dom.shareLink.addEventListener('focus', () => dom.shareLink.select());
     dom.editorClear.addEventListener('click', () => {
       if (!canDiscard()) return;
       reset(editor.n);
@@ -476,5 +557,5 @@
     dom.savedLevels.addEventListener('click', onSavedClick);
   }
 
-  LG.editor = { bind, open, draw, edit, toLevel };
+  LG.editor = { bind, open, draw, edit, toLevel, closeShare };
 })(window.LineGarden);

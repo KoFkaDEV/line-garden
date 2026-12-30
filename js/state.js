@@ -28,7 +28,8 @@
     'levelName', 'timer', 'board', 'hint', 'rulesLine',
     'helpOverlay', 'helpClose', 'randomOverlay', 'randomClose',
     'result', 'resultNext', 'resultRetry', 'resultMenu',
-    'editorCanvas', 'editorHint', 'editorSize', 'editorMirror', 'editorDark', 'editorEffect', 'editorName', 'editorTest', 'editorSave', 'editorClear',
+    'editorCanvas', 'editorHint', 'editorSize', 'editorMirror', 'editorDark', 'editorEffect', 'editorName', 'editorTest', 'editorSave', 'editorShare', 'editorClear',
+    'shareOverlay', 'shareTitle', 'shareClose', 'shareNote', 'shareBody', 'shareLink', 'shareCopy', 'shareSend',
     'editorBackBtn', 'savedLevels', 'savedCount', 'toolRow', 'toast', 'routeMark',
   ];
   const dom = Object.fromEntries(IDS.map((id) => [id, $(id)]));
