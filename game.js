@@ -72,28 +72,45 @@
 
   function toggleChanges(open) {
     dom.changesOverlay.hidden = !open;
-    if (open) dom.changesClose.focus();
-    else if (dom.changesOverlay.contains(document.activeElement)) dom.versionBtn.focus();
+    if (open) {
+      showChange(0);
+      dom.changesVersions.scrollTo(0, 0);
+      dom.changesClose.focus();
+    } else if (dom.changesOverlay.contains(document.activeElement)) {
+      dom.versionBtn.focus();
+    }
   }
 
-  /** Номер версии и окно с её историей, новое сверху. */
-  function renderChanges() {
-    const [major, ...rest] = window.LINE_GARDEN_CHANGES.map(({ items }) => items.length);
-    const version = `Версия ${[major, ...rest.map(LG.core.pad2)].join('.')}`;
-    dom.versionBtn.textContent = version;
-    dom.changesTitle.textContent = version;
-    for (const { title, items } of window.LINE_GARDEN_CHANGES) {
-      const heading = document.createElement('h3');
-      heading.textContent = title;
-      const list = document.createElement('ol');
-      list.reversed = true;
-      for (const text of [...items].reverse()) {
-        const item = document.createElement('li');
-        item.textContent = text;
-        list.append(item);
-      }
-      dom.changesList.append(heading, list);
+  /** Показывает справа, что изменилось в выбранной версии. */
+  function showChange(index) {
+    const { version, items } = window.LINE_GARDEN_CHANGES[index];
+    [...dom.changesVersions.children].forEach((button, i) => {
+      button.setAttribute('aria-current', String(i === index));
+    });
+    const heading = document.createElement('h3');
+    heading.textContent = `Версия ${version}`;
+    const list = document.createElement('ul');
+    for (const text of items) {
+      const item = document.createElement('li');
+      item.textContent = text;
+      list.append(item);
     }
+    dom.changesList.replaceChildren(heading, list);
+    dom.changesList.scrollTop = 0;
+  }
+
+  function renderChanges() {
+    dom.versionBtn.textContent = `Версия ${window.LINE_GARDEN_CHANGES[0].version}`;
+    window.LINE_GARDEN_CHANGES.forEach(({ version }, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = version;
+      button.addEventListener('click', () => {
+        showChange(index);
+        button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      });
+      dom.changesVersions.append(button);
+    });
   }
 
   function closeOverlays() {

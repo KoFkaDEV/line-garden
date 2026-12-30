@@ -23,6 +23,20 @@ const accepts = (extra, line = STAIRS) => rules.evaluateLevel(level(extra), line
 const dot = (x, y, color) => ({ cell: [x, y], color });
 
 const tests = {
+  'версии: растёт одно число, младшие сбрасываются'() {
+    vm.runInContext(fs.readFileSync(path.join(root, 'changelog.js'), 'utf8'), context);
+    const releases = context.LINE_GARDEN_CHANGES;
+    const numbers = releases.map(({ version, items }) => {
+      assert(/^\d+\.\d\d\.\d\d$/.test(version), `номер ${version}`);
+      assert(items.length && items.every((text) => text.trim()), `описание ${version}`);
+      return version.split('.').map(Number);
+    });
+    for (let i = 1; i < numbers.length; i++) {
+      const [major, minor, fix] = numbers[i];
+      const next = [[major + 1, 0, 0], [major, minor + 1, 0], [major, minor, fix + 1]].map(String);
+      assert(next.includes(String(numbers[i - 1])), `${releases[i - 1].version} после ${releases[i].version}`);
+    }
+  },
   'линия: разрывы, самопересечения и незаконченный путь'() {
     assert(accepts({}));
     assert(!accepts({ breaks: [[0, 1, 1, 1]] }));
