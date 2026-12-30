@@ -269,6 +269,27 @@
     if (state.drawing && event.pointerId === pointerId) cancelGesture();
   }
 
+  /**
+   * Встроенный браузер Telegram закрывает сайт свайпом вправо или вниз, если
+   * страница не покажет, что жест занят. На Android для этого нужна отмена
+   * touchstart (отмены pointerdown мало), на iPhone — смена left, top или
+   * transform у панели во время движения. Канва не позиционирована, поэтому
+   * left её не сдвигает.
+   */
+  function guardSwipes() {
+    const { board } = dom;
+    const release = () => {
+      board.style.left = '';
+    };
+    board.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false });
+    board.addEventListener('touchmove', (event) => {
+      if (event.cancelable) event.preventDefault();
+      board.style.left = '1px';
+    }, { passive: false });
+    board.addEventListener('touchend', release);
+    board.addEventListener('touchcancel', release);
+  }
+
   // ---------- уровни ----------
 
   function restart() {
@@ -361,6 +382,7 @@
 
   function bind() {
     dom.board.addEventListener('pointerdown', onPointerDown);
+    guardSwipes();
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerCancel);
