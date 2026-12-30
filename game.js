@@ -3,7 +3,7 @@
 // Точка входа: переключает экраны, вешает общие события и запускает игру.
 // Сами модули лежат в js/ и подключаются в index.html по порядку.
 (function (LG) {
-  const { storage, state, dom, store, timer, menu, play, editor, sound, toast } = LG;
+  const { storage, state, dom, store, timer, menu, play, run, editor, sound, toast } = LG;
   const { KEYS } = storage;
 
   // ---------- экраны ----------
@@ -36,6 +36,7 @@
 
   /** Из игры в меню: панель возвращается на своё место в ряду. */
   function backToMenu() {
+    if (!run.canLeave()) return;
     const index = state.levelIndex;
     const inGame = state.view === 'game';
     morph(showMenu, inGame ? dom.board : null, () => (inGame ? menu.cardCanvas(index) : null));
@@ -80,6 +81,7 @@
   }
 
   function toggleRandom(open) {
+    if (open) run.renderRecords();
     dom.randomOverlay.hidden = !open;
   }
 
@@ -131,15 +133,6 @@
     toggleHelp(false);
     toggleRandom(false);
     editor.closeShare();
-  }
-
-  let lastProfile = 'flow';
-
-  function openRandom(profile) {
-    lastProfile = profile;
-    const level = LG.generator.generateRandom(profile, Date.now());
-    if (level) play.open(level);
-    else toast('Не получилось собрать уровень, попробуй ещё раз');
   }
 
   // ---------- настройки ----------
@@ -223,8 +216,12 @@
     onClick(dom.randomClose, () => toggleRandom(false));
     closeOnBackdrop(dom.randomOverlay, () => toggleRandom(false));
     document.querySelectorAll('.random-option').forEach((button) => {
-      onClick(button, () => morph(() => openRandom(button.dataset.profile), null));
+      onClick(button, () => morph(() => run.start(button.dataset.difficulty), null));
     });
+
+    onClick(dom.skipBtn, run.skip);
+    onClick(dom.runAgain, run.again);
+    onClick(dom.runMenu, backToMenu);
 
     dom.campaign.addEventListener('click', (event) => {
       const row = event.target.closest('.level');
@@ -262,7 +259,7 @@
 
   // ---------- запуск ----------
 
-  LG.app = { setView, morph, closeOverlays, showMenu, nextRandom: () => openRandom(lastProfile) };
+  LG.app = { setView, morph, closeOverlays, showMenu };
 
   store.load();
   renderChanges();

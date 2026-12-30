@@ -752,6 +752,16 @@ body.is-returning .hero-line * {
   font-variant-numeric: tabular-nums;
 }
 
+.run-score {
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-foot > .btn {
+  margin-top: 20px;
+}
+
 .timer.is-urgent {
   color: var(--error);
 }
@@ -1174,6 +1184,10 @@ html:has(.overlay:not([hidden])) {
   }
 }
 
+.random-note {
+  margin-bottom: 16px;
+}
+
 .random-options {
   display: grid;
   gap: 8px;
@@ -1196,6 +1210,36 @@ html:has(.overlay:not([hidden])) {
 .random-option span {
   color: var(--muted);
   font-size: 15px;
+}
+
+.random-option .random-best {
+  color: var(--ink);
+}
+
+.random-best:empty {
+  display: none;
+}
+
+.run-end {
+  padding-top: 24px;
+  text-align: center;
+}
+
+.run-total {
+  margin: 12px 0 8px;
+  font: 700 36px/1.2 var(--display);
+}
+
+.run-best {
+  color: var(--muted);
+}
+
+.run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 24px;
 }
 
 .toast {

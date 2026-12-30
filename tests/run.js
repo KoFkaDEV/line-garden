@@ -164,7 +164,7 @@ const tests = {
     assert(!accepts({ stars: [dot(0, 1, 'blue'), dot(1, 1, 'pink')] }));
   },
   'генератор: пара фигур складывается в область'() {
-    const profile = { n: 6, length: 0.45, mask: 0.85, pairs: 1, time: 1 };
+    const profile = { n: 6, length: 0.45, mask: 0.85, pairs: 1 };
     for (let seed = 1; seed <= 10; seed++) {
       const made = generator.buildLevel(profile, seed);
       assert.equal(made.shapes.length, 2);
@@ -221,26 +221,27 @@ const tests = {
       assert.equal((solver.solve(sample).path || []).length, bruteForce(sample), JSON.stringify(sample));
     }
   },
-  'генератор: каждый уровень решаем, удалитель и фигура на месте'() {
-    for (const name of Object.keys(generator.PROFILES)) {
-      for (let seed = 1; seed <= 40; seed++) {
-        const made = generator.generateRandom(name, seed);
-        assert(made, `${name}/${seed} не собран`);
-        assert(rules.evaluateLevel(made, made.solution).valid);
-        if (name !== 'core') continue;
-        assert.equal(made.shapes.length, 1);
-        assert(!rules.evaluateLevel({ ...made, erasers: [] }, made.solution).valid);
-      }
-    }
+  'очки: растут с размером, знаками, второй линией и помехами'() {
+    const base = level({ dots: [dot(0, 0, 'black')] });
+    const { pointsOf } = generator;
+    assert.equal(pointsOf(base), 4 + 10);
+    assert.equal(pointsOf({ ...base, n: 5 }), 16 + 10);
+    assert.equal(pointsOf({ ...base, hexes: [{ at: [0, 1] }] }), 4 + 20);
+    assert.equal(pointsOf({ ...base, mirror: true }), 4 + 10 + 20);
+    assert.equal(pointsOf({ ...base, effect: 'glitch' }), 4 + 10 + 30);
   },
-  'генератор: случайную линию панель со знаками не принимает'() {
-    for (const name of ['flow', 'protocol', 'core']) {
+  ...Object.fromEntries(Object.entries(generator.PROFILES).map(([name, variants]) => [
+    `генератор ${name}: панели решаемы, случайная линия не подходит`,
+    () => variants.forEach((profile, index) => {
       let accepted = 0;
       let tried = 0;
-      for (let seed = 100; seed < 130; seed++) {
-        const made = generator.generateRandom(name, seed);
+      for (let seed = 1; seed <= 15; seed++) {
+        const made = generator.buildLevel(profile, seed * 7919);
+        assert(made, `вид ${index}, зерно ${seed}: не собран`);
+        assert(rules.evaluateLevel(made, made.solution).valid);
         const direct = solver.solve({ ...made, ...core.cloneSigns({}) }).path;
-        assert(!rules.evaluateLevel(made, direct).valid, `${name}/${seed}: подходит прямой путь`);
+        assert(!rules.evaluateLevel(made, direct).valid, `вид ${index}, зерно ${seed}: подходит прямой путь`);
+        if (profile.erasers) assert(!rules.evaluateLevel({ ...made, erasers: [] }, made.solution).valid);
         const rng = core.mulberry32(seed);
         for (let i = 0; i < 40; i++) {
           const line = wander(made, rng);
@@ -249,9 +250,24 @@ const tests = {
           if (rules.evaluateLevel(made, line).valid) accepted++;
         }
       }
-      assert(tried > 200, `${name}: мало проб`);
-      assert(accepted / tried < 0.1, `${name}: принято ${accepted} из ${tried}`);
-    }
+      assert(tried > 100, `вид ${index}: мало проб`);
+      assert(accepted / tried < 0.1, `вид ${index}: принято ${accepted} из ${tried}`);
+    }),
+  ])),
+  'генератор: вид не повторяется, а сложность даёт больше очков'() {
+    const average = Object.keys(generator.PROFILES).map((name) => {
+      let variant = -1;
+      let sum = 0;
+      for (let seed = 1; seed <= 30; seed++) {
+        const made = generator.generateRandom(name, seed * 104729, variant);
+        assert(made && made.variant !== variant, `${name}/${seed}`);
+        assert(name !== 'novice' || !made.effect);
+        variant = made.variant;
+        sum += generator.pointsOf(made);
+      }
+      return sum / 30;
+    });
+    for (let i = 1; i < average.length; i++) assert(average[i] > average[i - 1] * 1.2, average.map(Math.round).join(' '));
   },
   'кампания: в каждом разделе пять уровней'() {
     assert.equal(SECTIONS.reduce((sum, section) => sum + section.count, 0), LEVELS.length);

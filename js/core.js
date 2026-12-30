@@ -126,6 +126,7 @@
       sound: 'line-garden-v3-sound',
       custom: 'line-garden-v3-custom',
       lines: 'line-garden-v4-lines',
+      records: 'line-garden-v1-records',
     },
     read(name) {
       try {

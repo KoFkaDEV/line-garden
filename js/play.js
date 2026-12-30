@@ -301,12 +301,14 @@
     setStatus(START_TEXT);
     draw();
     startEffect();
+    if (state.level.kind === 'random') return; // время забега общее, его ведёт js/run.js
     if (state.mode === 'challenge') timer.start(state.level.time || DEFAULT_TIME, onTimeout);
     else timer.hide();
   }
 
   /** index — номер в кампании; для остальных уровней не передаётся. */
   function open(level, index) {
+    if (level.kind !== 'random') LG.run.stop();
     state.level = clone(level);
     focus = null;
     state.levelIndex = index === undefined ? -1 : index;
@@ -325,6 +327,7 @@
 
   /** Уходим с экрана: останавливаем всё, что могло продолжаться. */
   function leave() {
+    LG.run.stop();
     clearLine();
     sound.hum('off');
     timer.hide();
@@ -347,6 +350,12 @@
 
   function win() {
     state.outcome = 'won';
+    if (state.level.kind === 'random') {
+      setStatus(LG.run.solved(), 'ok');
+      draw();
+      sound.ok();
+      return;
+    }
     timer.stop();
     setStatus(state.mode === 'challenge' ? `Решено, осталось ${dom.timer.textContent}` : 'Решено', 'ok');
     draw();
@@ -361,10 +370,6 @@
       const line = state.level.flipped ? state.path.map((point) => mirrorPoint(state.level, point)) : state.path;
       store.saveLine(state.level.id, clone(line));
     }
-    if (state.level.kind === 'random') {
-      showResult(LG.app.nextRandom);
-      return;
-    }
     const hasNext = index >= 0 && index + 1 < LEVELS.length;
     showResult(hasNext ? () => openCampaign(index + 1) : null);
   }
@@ -377,7 +382,7 @@
     sound.bad();
     sound.hum('down');
     setStatus('Время вышло', 'error');
-    showResult(null);
+    if (state.level.kind !== 'random') showResult(null);
   }
 
   function bind() {

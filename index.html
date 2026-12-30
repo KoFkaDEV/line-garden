@@ -17,7 +17,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=90">
+  <link rel="stylesheet" href="styles.css?v=93">
 </head>
 <body>
   <div class="app">
@@ -52,7 +52,7 @@
           <div class="hero-side">
           <div class="menu-actions">
             <button class="btn btn--primary" id="continueBtn" type="button">Играть</button>
-            <button class="btn" id="randomBtn" type="button">Случайный уровень</button>
+            <button class="btn" id="randomBtn" type="button">Случайные уровни</button>
             <button class="btn" id="editorBtn" type="button">Создать свой</button>
           </div>
           <div class="mode-row" role="group" aria-label="Режим игры">
@@ -83,6 +83,7 @@
       <section class="view view--game" id="gameView" hidden>
         <div class="game-head">
           <button class="btn btn--quiet" id="menuBtn" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M15 5l-7 7 7 7"/></svg><span>Уровни</span></button>
+          <span class="run-score" id="runScore" aria-live="polite" hidden></span>
           <span class="timer" id="timer" hidden>00:00</span>
         </div>
         <div class="game-title">
@@ -94,6 +95,7 @@
         </div>
         <div class="game-foot">
           <p class="status" id="rulesLine" aria-live="polite"></p>
+          <button class="btn" id="skipBtn" type="button" hidden></button>
           <div class="result" id="result" hidden>
             <button class="btn btn--primary" id="resultNext" type="button">Следующий уровень</button>
             <button class="btn" id="resultRetry" type="button">Пройти ещё раз</button>
@@ -241,17 +243,28 @@
   <div class="overlay" id="randomOverlay" hidden>
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="randomTitle">
       <div class="dialog-head">
-        <h2 id="randomTitle">Случайный уровень</h2>
+        <h2 id="randomTitle">Случайные уровни</h2>
         <button class="btn btn--quiet btn--icon" id="randomClose" type="button" aria-label="Закрыть"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
+      <p class="random-note">Решай панели, пока не выйдет время. Чем больше поле и чем больше на нём знаков и помех, тем больше очков. Пропустить можно три панели.</p>
       <div class="random-options">
-        <button class="random-option" data-profile="mini3" type="button"><strong>Крошечный</strong><span>2 × 2, без знаков</span></button>
-        <button class="random-option" data-profile="mini4" type="button"><strong>Маленький</strong><span>3 × 3, без знаков</span></button>
-        <button class="random-option" data-profile="flow" type="button"><strong>Средний</strong><span>5 × 5, квадраты</span></button>
-        <button class="random-option" data-profile="protocol" type="button"><strong>Большой</strong><span>6 × 6, квадраты, треугольники и звёзды</span></button>
-        <button class="random-option" data-profile="core" type="button"><strong>Огромный</strong><span>7 × 7, пять видов знаков</span></button>
-        <button class="random-option" data-profile="mirror" type="button"><strong>Зеркальный</strong><span>6 × 6, две линии и точки</span></button>
-        <button class="random-option" data-profile="broken" type="button"><strong>Повреждённый</strong><span>5 × 5, цветные знаки и помехи</span></button>
+        <button class="random-option" data-difficulty="novice" type="button"><strong>Начинающий</strong><span>10 минут, +10 секунд за панель</span><span class="random-best"></span></button>
+        <button class="random-option" data-difficulty="classic" type="button"><strong>Классика</strong><span>15 минут, +30 секунд за панель</span><span class="random-best"></span></button>
+        <button class="random-option" data-difficulty="advanced" type="button"><strong>Продвинутый</strong><span>20 минут, +1 минута за панель</span><span class="random-best"></span></button>
+        <button class="random-option" data-difficulty="master" type="button"><strong>Мастер</strong><span>25 минут, +1 минута за панель</span><span class="random-best"></span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="runOverlay" hidden>
+    <div class="dialog run-end" role="dialog" aria-modal="true" aria-labelledby="runTitle">
+      <h2 id="runTitle"></h2>
+      <p class="run-total" id="runTotal"></p>
+      <p id="runDetails"></p>
+      <p class="run-best" id="runBest"></p>
+      <div class="run-actions">
+        <button class="btn btn--primary" id="runAgain" type="button">Ещё раз</button>
+        <button class="btn" id="runMenu" type="button">К списку уровней</button>
       </div>
     </div>
   </div>
@@ -292,22 +305,23 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <!-- Порядок важен: каждый модуль опирается на предыдущие. -->
-  <script src="changelog.js?v=92"></script>
+  <script src="changelog.js?v=93"></script>
   <script src="levels.js?v=92"></script>
-  <script src="js/core.js?v=82"></script>
+  <script src="js/core.js?v=93"></script>
   <script src="js/rules.js?v=60"></script>
   <script src="js/share.js?v=89"></script>
   <script src="js/solver.js?v=64"></script>
-  <script src="js/generator.js?v=66"></script>
+  <script src="js/generator.js?v=93"></script>
   <script src="js/sound.js?v=55"></script>
   <script src="js/effects.js?v=66"></script>
   <script src="js/render.js?v=66"></script>
-  <script src="js/state.js?v=90"></script>
+  <script src="js/state.js?v=93"></script>
   <script src="js/ball.js?v=70"></script>
-  <script src="js/timer.js?v=40"></script>
+  <script src="js/timer.js?v=93"></script>
   <script src="js/menu.js?v=71"></script>
-  <script src="js/play.js?v=90"></script>
+  <script src="js/run.js?v=93"></script>
+  <script src="js/play.js?v=93"></script>
   <script src="js/editor.js?v=89"></script>
-  <script src="game.js?v=89"></script>
+  <script src="game.js?v=93"></script>
 </body>
 </html>

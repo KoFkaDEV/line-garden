@@ -31,6 +31,7 @@
     'editorCanvas', 'editorHint', 'editorSize', 'editorMirror', 'editorDark', 'editorEffect', 'editorName', 'editorTest', 'editorSave', 'editorShare', 'editorClear',
     'shareOverlay', 'shareTitle', 'shareClose', 'shareNote', 'shareBody', 'shareLink', 'shareCopy', 'shareSend',
     'editorBackBtn', 'savedLevels', 'savedCount', 'toolRow', 'toast', 'routeMark',
+    'runScore', 'skipBtn', 'runOverlay', 'runTitle', 'runTotal', 'runDetails', 'runBest', 'runAgain', 'runMenu',
   ];
   const dom = Object.fromEntries(IDS.map((id) => [id, $(id)]));
 
@@ -66,6 +67,17 @@
   function saveLine(id, path) {
     state.lines[id] = path;
     storage.writeJSON(KEYS.lines, state.lines);
+  }
+
+  /** Лучший забег на этой сложности. */
+  function record(difficulty) {
+    const saved = (storage.readJSON(KEYS.records, null) || {})[difficulty];
+    return saved && saved.score > 0 ? saved : { score: 0, solved: 0 };
+  }
+
+  function saveRecord(difficulty, score, solved) {
+    if (score <= record(difficulty).score) return;
+    storage.writeJSON(KEYS.records, { ...storage.readJSON(KEYS.records, null), [difficulty]: { score, solved } });
   }
 
   function resetProgress() {
@@ -130,5 +142,5 @@
   LG.state = state;
   LG.dom = dom;
   LG.toast = toast;
-  LG.store = { load, saveProgress, saveLine, resetProgress, readCustom, writeCustom };
+  LG.store = { load, saveProgress, saveLine, record, saveRecord, resetProgress, readCustom, writeCustom };
 })(window.LineGarden);

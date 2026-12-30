@@ -14,30 +14,50 @@
   const SOLVE_LIMIT_MS = 60;
   const MIN_DETOUR = 1.4; // во сколько раз решение длиннее прямого пути
 
+  // Виды панелей каждой сложности, забег выбирает из них случайно.
   // length — доля узлов в маршруте, mask — доля клеток внутри панели,
   // остальные поля — сколько знаков каждого вида поставить. colors — цвета
-  // квадратов, mirror — панель со второй линией, effects — помехи на выбор.
+  // квадратов, mirror — панель со второй линией.
+  const COLORED = ['blue', 'pink', 'yellow'];
   const PROFILES = {
-    mini2: { n: 2, length: 0.5, mask: 0.8, time: 60 },
-    mini3: { n: 3, length: 0.55, mask: 0.8, time: 90 },
-    mini4: { n: 4, length: 0.6, mask: 0.8, time: 120 },
-    flow: { n: 6, length: 0.4, mask: 0.6, dots: 2, time: 180 },
-    protocol: { n: 7, length: 0.46, mask: 0.72, dots: 2, triangles: 1, stars: 1, time: 240 },
-    core: { n: 8, length: 0.5, mask: 0.8, dots: 2, triangles: 2, shapes: 1, stars: 1, erasers: 1, time: 300 },
-    mirror: { n: 7, length: 0.24, mask: 0.85, dots: 1, hexes: 3, twinHexes: 2, mirror: true, time: 240 },
-    broken: {
-      n: 6,
-      length: 0.42,
-      mask: 0.8,
-      dots: 1,
-      hexes: 2,
-      stars: 1,
-      colors: ['blue', 'pink', 'yellow'],
-      // На одноцветной матрице цвета знаков не различить.
-      effects: Object.keys(LG.core.EFFECTS).filter((name) => name !== 'leds'),
-      time: 240,
-    },
+    novice: [
+      { n: 4, length: 0.5, mask: 0.8, dots: 1 },
+      { n: 4, length: 0.5, mask: 0.8, hexes: 2 },
+      { n: 4, length: 0.5, mask: 0.8, triangles: 2 },
+      { n: 5, length: 0.45, mask: 0.75, dots: 2 },
+      { n: 5, length: 0.45, mask: 0.75, hexes: 3 },
+      { n: 5, length: 0.45, mask: 0.75, dots: 1, triangles: 1 },
+    ],
+    classic: [
+      { n: 5, length: 0.45, mask: 0.8, dots: 2, triangles: 1 },
+      { n: 5, length: 0.45, mask: 0.8, stars: 1, triangles: 1 },
+      { n: 5, length: 0.45, mask: 0.8, shapes: 1, hexes: 1 },
+      { n: 6, length: 0.4, mask: 0.7, dots: 2, hexes: 1 },
+      { n: 6, length: 0.42, mask: 0.75, stars: 1, dots: 1 },
+      { n: 6, length: 0.42, mask: 0.75, triangles: 3, hexes: 1 },
+    ],
+    advanced: [
+      { n: 6, length: 0.45, mask: 0.85, pairs: 1, triangles: 1 },
+      { n: 6, length: 0.42, mask: 0.8, dots: 1, hexes: 2, stars: 1, colors: COLORED },
+      { n: 6, length: 0.45, mask: 0.85, dots: 1, erasers: 1, triangles: 2 },
+      { n: 7, length: 0.46, mask: 0.72, dots: 2, triangles: 1, stars: 1 },
+      { n: 7, length: 0.45, mask: 0.8, shapes: 1, dots: 2, hexes: 2 },
+      { n: 7, length: 0.24, mask: 0.85, dots: 1, hexes: 3, twinHexes: 2, mirror: true },
+    ],
+    master: [
+      { n: 7, length: 0.45, mask: 0.85, pairs: 1, dots: 2, stars: 1 },
+      { n: 7, length: 0.45, mask: 0.85, hollow: 1, triangles: 2, dots: 1 },
+      { n: 7, length: 0.26, mask: 0.9, dots: 2, hexes: 4, twinHexes: 2, triangles: 1, mirror: true },
+      { n: 7, length: 0.45, mask: 0.85, dots: 1, hexes: 3, stars: 1, triangles: 2, colors: COLORED },
+      { n: 8, length: 0.5, mask: 0.8, dots: 2, triangles: 2, shapes: 1, stars: 1, erasers: 1 },
+      { n: 8, length: 0.45, mask: 0.8, pairs: 1, triangles: 2, hexes: 3 },
+    ],
   };
+
+  // Как часто панель повреждена помехами.
+  const EFFECT_CHANCE = { novice: 0, classic: 0.15, advanced: 0.4, master: 0.75 };
+  // На одноцветной матрице цвета знаков не различить.
+  const COLOR_SAFE = Object.keys(LG.core.EFFECTS).filter((name) => name !== 'leds');
 
   // ---------- маршрут и разрывы ----------
 
@@ -429,8 +449,32 @@
     return null;
   }
 
-  /** Случайный уровень по имени профиля или null, если собрать не удалось. */
-  const generateRandom = (profileKey, seed) => buildLevel(PROFILES[profileKey] || PROFILES.flow, seed);
+  /**
+   * Случайная панель сложности или null, если собрать не удалось. Вид avoid
+   * не повторяется, чтобы две панели подряд были разными.
+   */
+  function generateRandom(difficulty, seed, avoid) {
+    const rng = mulberry32(seed ^ 0x5bd1e995);
+    const variants = PROFILES[difficulty].filter((profile, index) => index !== avoid);
+    for (const profile of shuffle(variants, rng)) {
+      const level = buildLevel(profile, seed);
+      if (!level) continue;
+      level.variant = PROFILES[difficulty].indexOf(profile);
+      if (rng() < EFFECT_CHANCE[difficulty]) {
+        const colored = level.stars.length || level.dots.length || level.mirror;
+        level.effect = pick(colored ? COLOR_SAFE : Object.keys(LG.core.EFFECTS), rng);
+      }
+      return level;
+    }
+    return null;
+  }
+
+  /**
+   * Очки за панель: по одному за клетку, по десять за каждый знак, двадцать
+   * за вторую линию и тридцать за помехи.
+   */
+  const pointsOf = (level) =>
+    (level.n - 1) ** 2 + LG.core.countSigns(level) * 10 + (level.mirror ? 20 : 0) + (level.effect ? 30 : 0);
 
   function buildLevel(profile, seed) {
     const { n } = profile;
@@ -456,8 +500,6 @@
         erasers: [],
         hexes: [],
         ...(profile.mirror && { mirror: true }),
-        ...(profile.effects && { effect: pick(profile.effects, rng) }),
-        time: profile.time,
         color: pick(PANEL_COLORS, rng),
         dark: rng() < 0.35,
         solution: path,
@@ -467,5 +509,5 @@
     return null;
   }
 
-  LG.generator = { PROFILES, buildLevel, generateRandom, maskBoundaryBreaks };
+  LG.generator = { PROFILES, buildLevel, generateRandom, pointsOf, maskBoundaryBreaks };
 })(window.LineGarden);

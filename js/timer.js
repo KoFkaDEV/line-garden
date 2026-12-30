@@ -62,6 +62,14 @@
     dom.timer.hidden = true;
   }
 
+  /** Добавляет секунды к идущему или стоящему отсчёту. */
+  function add(seconds) {
+    halt();
+    remaining += seconds;
+    render();
+    run();
+  }
+
   function setPaused(reason, paused) {
     if (paused) {
       pauses.add(reason);
@@ -72,5 +80,5 @@
     }
   }
 
-  LG.timer = { start, stop, hide, setPaused, remaining: () => remaining };
+  LG.timer = { start, stop, hide, add, setPaused, remaining: () => remaining };
 })(window.LineGarden);
